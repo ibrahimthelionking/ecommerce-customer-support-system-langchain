@@ -1,52 +1,23 @@
 import streamlit as st
 import os
-import time
 
-# --- Page Configuration ---
-st.set_page_config(
-    page_title="SmartSupport AI",
-    page_icon="🤖",
-    layout="wide",
-    initial_sidebar_state="collapsed"
-)
+# --- Page Config ---
+st.set_page_config(page_title="Customer Support System", layout="wide")
 
-# --- Custom CSS for a premium look ---
+# --- Custom CSS to make text boxes readable ---
 st.markdown("""
     <style>
-    /* Main container styling */
-    .block-container {
-        padding-top: 2rem;
-        padding-bottom: 2rem;
+    /* Force text color to be bright white/light */
+    .stTextInput input, .stTextArea textarea {
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
+        opacity: 1 !important;
+        font-size: 1rem !important;
     }
-    /* Button styling */
-    .stButton>button {
-        width: 100%;
-        border-radius: 8px;
-        height: 3rem;
-        font-weight: 600;
-        background-color: #4F46E5;
-        color: white;
-        transition: all 0.3s ease;
-    }
-    .stButton>button:hover {
-        background-color: #4338CA;
-        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
-    }
-    /* Metric card styling */
-    [data-testid="stMetricValue"] {
-        font-size: 1.8rem;
-        color: #1E293B;
-    }
-    /* Response box styling */
-    .response-box {
-        background-color: #F8FAFC;
-        border-left: 5px solid #4F46E5;
-        padding: 1.5rem;
-        border-radius: 0 8px 8px 0;
-        font-size: 1.1rem;
-        color: #334155;
-        line-height: 1.6;
-        margin-top: 1rem;
+    /* Style the labels */
+    .stTextInput label, .stTextArea label {
+        color: #a0a0a0 !important;
+        font-weight: 600 !important;
     }
     </style>
 """, unsafe_allow_html=True)
@@ -94,53 +65,33 @@ response_prompt = PromptTemplate.from_template(
 analysis_chain = analysis_prompt | llm | json_parser
 response_chain = response_prompt | llm | StrOutputParser()
 
-# --- UI Layout ---
-st.title("🤖 SmartSupport AI")
-st.markdown("Automate your e-commerce customer support with LangChain & Groq.")
-st.divider()
+# --- Streamlit UI ---
+st.title("🛒 Intelligent E-commerce Customer Support System")
 
-# Input Section
-st.subheader("📥 Incoming Ticket")
-ticket_input = st.text_area(
-    "Paste the customer's email or support ticket below:",
-    height=120,
-    placeholder="e.g., I ordered an iPhone 17 Pro Max but received the wrong model. I demand a refund!",
-    label_visibility="collapsed"
-)
+ticket_input = st.text_area("Enter Customer Support Ticket", height=100)
 
-if st.button("✨ Process Ticket", use_container_width=True):
+if st.button("Process Ticket", use_container_width=True):
     if not ticket_input.strip():
         st.warning("Please enter a ticket first.")
     else:
-        with st.spinner("AI is analyzing the ticket and drafting a response..."):
+        with st.spinner("Processing ticket..."):
             try:
                 # Run the chains
                 analysis_result = analysis_chain.invoke({"ticket": ticket_input})
                 agent_response = response_chain.invoke({"ticket": ticket_input})
                 
-                st.divider()
-                
-                # Results Section
-                st.subheader("📊 Ticket Analysis")
-                
-                # Using Streamlit Metrics for a dashboard feel
+                # Display the results in the exact layout you had
                 col1, col2, col3 = st.columns(3)
+                
                 with col1:
-                    st.metric(label="Classification", value=analysis_result.get('classification', 'N/A'))
+                    st.text_input("Classification", value=analysis_result.get("classification", "N/A"))
                 with col2:
-                    st.metric(label="Customer Sentiment", value=analysis_result.get('sentiment', 'N/A'))
+                    st.text_input("Sentiment", value=analysis_result.get("sentiment", "N/A"))
                 with col3:
-                    urgency = analysis_result.get('urgency_score', 'N/A')
-                    st.metric(label="Urgency Score", value=f"{urgency} / 10")
+                    st.text_input("Urgency Score", value=str(analysis_result.get("urgency_score", "N/A")))
                 
-                st.markdown("### 📝 Executive Summary")
-                st.info(f"**{analysis_result.get('summary', 'N/A')}**")
-                
-                st.divider()
-                
-                # Agent Response Section
-                st.subheader("✉️ Suggested Agent Response")
-                st.markdown(f'<div class="response-box">{agent_response}</div>', unsafe_allow_html=True)
+                st.text_area("One-Sentence Summary", value=analysis_result.get("summary", "N/A"), height=68)
+                st.text_area("Agent Response with Tool Execution Output", value=agent_response, height=150)
                 
             except Exception as e:
                 st.error(f"An error occurred: {e}")
