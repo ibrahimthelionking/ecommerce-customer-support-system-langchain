@@ -1,3 +1,4 @@
+%%writefile app.py
 import streamlit as st
 import os
 
@@ -60,14 +61,20 @@ if st.button("Process Ticket", use_container_width=True):
                 analysis_result = analysis_chain.invoke({"ticket": ticket_input})
                 agent_response = response_chain.invoke({"ticket": ticket_input})
                 
-                # Display the results in columns
+                # Display the results using Markdown for better visibility
                 col1, col2, col3 = st.columns(3)
-                col1.text_input("Classification", analysis_result.get("classification", "N/A"), disabled=True)
-                col2.text_input("Sentiment", analysis_result.get("sentiment", "N/A"), disabled=True)
-                col3.text_input("Urgency Score", str(analysis_result.get("urgency_score", "N/A")), disabled=True)
+                with col1:
+                    st.markdown(f"**Classification:**\n### {analysis_result.get('classification', 'N/A')}")
+                with col2:
+                    st.markdown(f"**Sentiment:**\n### {analysis_result.get('sentiment', 'N/A')}")
+                with col3:
+                    st.markdown(f"**Urgency Score:**\n### {analysis_result.get('urgency_score', 'N/A')} / 10")
                 
-                st.text_area("One-Sentence Summary", analysis_result.get("summary", "N/A"), height=70, disabled=True)
-                st.text_area("Agent Response with Tool Execution Output", agent_response, height=150, disabled=True)
+                st.markdown("---")
+                st.markdown(f"**One-Sentence Summary:**\n{analysis_result.get('summary', 'N/A')}")
+                
+                st.markdown("---")
+                st.markdown(f"**Agent Response:**\n{agent_response}")
                 
             except Exception as e:
                 st.error(f"An error occurred: {e}")
